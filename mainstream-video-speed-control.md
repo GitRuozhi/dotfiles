@@ -1,23 +1,25 @@
-# 主流视频网站倍速播放控制
+# 主流视频网站 倍速播放控制+记忆速度交换
 
-一个用于主流视频网站的用户脚本，提供浮动倍速控制面板，支持预设速度、手动输入、拖拽定位和 `Z` 键在当前速度与上一次速度之间切换。
+支持 Bilibili、YouTube、优酷、爱奇艺、腾讯视频、AcFun、芒果TV
 
-## 支持网站
+## 安装
 
-- Bilibili
-- YouTube
-- 优酷
-- 爱奇艺
-- 腾讯视频
-- AcFun
-- 芒果TV
+[GreasyFork](https://greasyfork.org/zh-CN/scripts/581218-%E4%B8%BB%E6%B5%81%E8%A7%86%E9%A2%91%E7%BD%91%E7%AB%99-%E5%80%8D%E9%80%9F%E6%92%AD%E6%94%BE%E6%8E%A7%E5%88%B6-%E8%AE%B0%E5%BF%86%E9%80%9F%E5%BA%A6%E4%BA%A4%E6%8D%A2)
 
-## 使用
+## 介绍
 
-安装用户脚本管理器后，导入根目录中的 [`mainstream-video-speed-control.user.js`](./mainstream-video-speed-control.user.js)。
+主流视频网站播放速度倍速播放自由控制、记忆速度交换
 
-原始发布页：[GreasyFork](https://greasyfork.org/zh-CN/scripts/581218-%E4%B8%BB%E6%B5%81%E8%A7%86%E9%A2%91%E7%BD%91%E7%AB%99-%E5%80%8D%E9%80%9F%E6%92%AD%E6%94%BE%E6%8E%A7%E5%88%B6-%E8%AE%B0%E5%BF%86%E9%80%9F%E5%BA%A6%E4%BA%A4%E6%8D%A2)
+1. 支持 Bilibili、YouTube、优酷、爱奇艺、腾讯视频、AcFun、芒果TV
 
-## License
+2. 默认浮动在视频左上方，可以鼠标拖拽
 
-MIT
+3. 点击预设速度直接切换
+
+4. 点击速度显示可以手动输入倍速
+
+5. 点击 [Z:3x] 或按下键盘 [Z] 键，恢复上一次记忆速度，支持播放过程中两个速度来回切换 【个人常用功能】
+
+6. 进入代码可以手动修改预设速度列表。
+
+
