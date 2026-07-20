@@ -11,3 +11,7 @@
 ### 2. MBW3D 卡片中键后台打开
 
 油猴插件，在 [MBW3D](https://mbw3d.cn/) 光固化 / FDM 模型列表页，中键或 Ctrl+左键后台打开模型详情。[安装脚本](./mbw3d-card-middle-click-open.user.js)
+
+### 3. Light Enhancer for scctoys
+
+油猴插件，清理 [SCC Toys](https://www.scctoys.com.tw/) 商品图遮罩，并适配宽屏商品列表。[安装脚本](./light-enhancer-for-scctoys.user.js)
