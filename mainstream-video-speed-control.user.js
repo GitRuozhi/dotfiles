@@ -2,7 +2,7 @@
 // @name         主流视频网站 倍速播放控制+记忆速度交换
 // @namespace    https://github.com/GitRuozhi
 // @license      MIT
-// @version      5.2.1
+// @version      5.3
 // @description  支持 Bilibili、YouTube、优酷、爱奇艺、腾讯视频、AcFun、芒果TV
 // @author       GitRuozhi
 // @match        *://*.bilibili.com/*
