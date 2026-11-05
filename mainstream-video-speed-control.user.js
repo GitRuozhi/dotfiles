@@ -2,7 +2,7 @@
 // @name         主流视频网站 倍速播放控制+记忆速度交换
 // @namespace    https://github.com/GitRuozhi
 // @license      MIT
-// @version      5.2
+// @version      5.2.1
 // @description  支持 Bilibili、YouTube、优酷、爱奇艺、腾讯视频、AcFun、芒果TV
 // @author       GitRuozhi
 // @match        *://*.bilibili.com/*
@@ -25,6 +25,7 @@
     let currentSpeed = 1;          // 当前播放速度
     let lastSpeed = 3;              // 上一次使用的速度（用于一键恢复）
     let ignoreRateChange = false;   // 防止递归触发 ratechange 事件的标志
+    let rateChangeTimer;            // 多次设置速度时，只保留最后一次恢复监听的定时器
     let panelPositioned = false;    // 面板是否已经定位过（避免重复定位）
 
     // 预设速度列表
@@ -44,9 +45,31 @@
      * @param {number} speed - 目标播放速度
      */
     const applySpeed = speed => {
-        ignoreRateChange = true;                            // 设置标志，避免触发 ratechange 事件时重复处理
-        document.querySelectorAll('video').forEach(v => v.playbackRate = speed);
-        setTimeout(() => ignoreRateChange = false, 100);    // 100ms 后恢复事件监听
+        const videos = [...document.querySelectorAll('video')];
+        // 没有视频时也通过浏览器的媒体元素校验，避免记住稍后无法应用的速度。
+        const targets = videos.length ? videos : [document.createElement('video')];
+        const previousRates = targets.map(video => [video, video.playbackRate]);
+        ignoreRateChange = true;
+        clearTimeout(rateChangeTimer);
+        try {
+            targets.forEach(video => { video.playbackRate = speed; });
+            return true;
+        } catch (error) {
+            // 任一视频拒绝设置时，恢复已修改的视频，保留原有速度与交换记忆。
+            previousRates.forEach(([video, previousRate]) => {
+                if (video.playbackRate === previousRate) return;
+                try {
+                    video.playbackRate = previousRate;
+                } catch (restoreError) {
+                    console.warn('无法恢复视频原倍速', restoreError);
+                }
+            });
+            console.warn('无法应用该倍速', error);
+            return false;
+        } finally {
+            // 设置或回滚抛错都必须恢复事件监听。
+            rateChangeTimer = setTimeout(() => { ignoreRateChange = false; }, 100);
+        }
     };
 
     /**
@@ -60,18 +83,39 @@
         if (restoreBtn) restoreBtn.textContent = `Z: ${formatSpeed(lastSpeed)}x`; // 更新恢复按钮文字
     };
 
+    const reportSpeedError = message => {
+        const input = document.getElementById('vspeed-input');
+        if (!input) return;
+        input.setCustomValidity(message);
+        if (message) input.reportValidity();
+    };
+
     /**
      * 设置全局播放速度
      * @param {number} speed - 目标速度
      * @param {boolean} updateLast - 是否将当前速度保存为 lastSpeed（用于预设和手动输入）
      */
     const setSpeed = (speed, updateLast = false) => {
-        if (speed <= 0 || speed === currentSpeed) return;   // 无效速度或速度无变化时忽略
-
-        if (updateLast) lastSpeed = currentSpeed;           // 保存当前速度用于恢复
-        currentSpeed = speed;                                // 更新当前速度
-        applySpeed(speed);                                   // 应用到所有视频
-        updateUI();                                          // 刷新界面显示
+        if (!Number.isFinite(speed) || speed <= 0) {
+            updateUI();
+            reportSpeedError('请输入有效的正数倍速');
+            return false;
+        }
+        if (speed === currentSpeed) {
+            updateUI();
+            reportSpeedError('');
+            return true;
+        }
+        if (!applySpeed(speed)) {
+            updateUI();
+            reportSpeedError('当前视频无法使用该倍速，已保留原速度');
+            return false;
+        }
+        if (updateLast) lastSpeed = currentSpeed;
+        currentSpeed = speed;
+        updateUI();
+        reportSpeedError('');
+        return true;
     };
 
     /**
@@ -84,6 +128,7 @@
 
         const input = document.getElementById('vspeed-input');
         if (input) input.value = currentSpeed;              // 更新输入框显示
+        reportSpeedError('');                               // 原生播放器已成功切换，清除旧输入错误
     };
 
     // ==================== 视频监听与管理 ====================
@@ -91,11 +136,11 @@
     /**
      * 为页面上所有现有视频添加监听器并设置当前速度
      */
-    const addVideoListeners = () => {
-        document.querySelectorAll('video').forEach(v => {
-            v.playbackRate = currentSpeed;                  // 设置当前速度
+    const addVideoListeners = (videos = document.querySelectorAll('video')) => {
+        videos.forEach(v => {
             v.addEventListener('ratechange', onRateChange); // 添加速度变化监听
         });
+        if (videos.length && !applySpeed(currentSpeed)) updateUI();
     };
 
     /**
@@ -129,10 +174,7 @@
                     // 获取新增节点中的所有视频元素
                     const videos = node.nodeName === 'VIDEO' ? [node] : node.querySelectorAll?.('video') || [];
 
-                    videos.forEach(v => {
-                        v.playbackRate = currentSpeed;                  // 设置当前速度
-                        v.addEventListener('ratechange', onRateChange); // 添加速度变化监听
-                    });
+                    if (videos.length) addVideoListeners(videos);
 
                     // 如果面板还未定位且有新视频出现，尝试重新定位
                     if (!panelPositioned && videos.length) positionPanel();
@@ -238,20 +280,16 @@
         panel.appendChild(row2);
 
         // ---------- 输入框事件：按回车或失焦时应用速度 ----------
+        input.addEventListener('input', () => input.setCustomValidity(''));
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                const val = parseFloat(input.value);
-                if (!isNaN(val) && val > 0) setSpeed(val, true);
-                else input.value = currentSpeed;  // 无效输入时恢复显示当前速度
-                input.blur();
+                if (setSpeed(Number(input.value), true)) input.blur();
             }
         });
 
         input.addEventListener('blur', () => {
-            const val = parseFloat(input.value);
-            if (!isNaN(val) && val > 0) setSpeed(val, true);
-            else input.value = currentSpeed;      // 无效输入时恢复显示当前速度
+            setSpeed(Number(input.value), true);
         });
 
         // ---------- 恢复按钮：一键恢复到上次使用的速度，并交换速度记忆 ----------
@@ -260,7 +298,7 @@
             if (target === currentSpeed) return;  // 速度相同则无需操作
 
             const oldCurrent = currentSpeed;      // 保存当前速度
-            setSpeed(target, false);              // 恢复到上次速度（不保存当前速度到 lastSpeed）
+            if (!setSpeed(target, false)) return; // 应用成功后才交换记忆
             lastSpeed = oldCurrent;               // 交换速度：原来的当前速度变成新的 lastSpeed
             updateUI();                           // 刷新界面显示
         });
